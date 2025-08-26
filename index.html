@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BookWise - Mobile Book Manager</title>
+    <script src="https://cdn.jsdelivr.net/npm/quagga@0.12.1/dist/quagga.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script async defer src="https://apis.google.com/js/api.js" onload="gapiLoaded()"></script>
+    <script async defer src="https://accounts.google.com/gsi/client" onload="gisLoaded()"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            color: #333;
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+        }
+
+        .app-container {
+            max-width: 100%;
+            margin: 0 auto;
+            padding: 15px;
+        }
+
+        header {
+            background-color: rgba(255, 255, 255, 0.9);
+            padding: 15px;
+            text-align: center;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            margin-bottom: 5px;
+            color: #2575fc;
+        }
+
+        .app-description {
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .form-section, .books-section {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .section-title {
+            font-size: 1.4rem;
+            margin-bottom: 15px;
+            color: #2575fc;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-title i {
+            font-size: 1.2rem;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #4a6fa5;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+            background: #f9f9f9;
+        }
+
+        .button-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        button {
+            background: linear-gradient(to right, #4a6fa5, #2575fc);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        button:active {
+            transform: scale(0.98);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        .button-danger {
+            background: linear-gradient(to right, #e74c3c, #c0392b);
+        }
+
+        .barcode-section {
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        #barcode-scanner {
+            width: 100%;
+            height: 200px;
+            border: 2px dashed #4a6fa5;
+            margin-bottom: 15px;
+            position: relative;
+            overflow: hidden;
+            border-radius: 10px;
+            background: #f0f4f8;
+        }
+
+        #barcode-result {
+            font-weight: 600;
+            color: #4a6fa5;
+            margin: 10px 0;
+        }
+
+        .books-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .book-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            border-left: 4px solid #4a6fa5;
+            position: relative;
+        }
+
+        .book-title {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+            font-size: 1.1rem;
+            padding-right: 30px;
+        }
+
+        .book-details {
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .book-details p {
+            margin-bottom: 5px;
+        }
+
+        .delete-book {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: #e74c3c;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .status-message {
+            padding: 12px;
+            margin: 15px 0;
+            border-radius: 10px;
+            text-align: center;
+            font-weight: 500;
+        }
+
+        .success {
+            background-color: #d4edda;
+            color: #155724;
+        }
+
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+
+        .scanning-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(rgba(74, 111, 165, 0.7), rgba(74, 111, 165, 0.7));
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-weight: bold;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .scan-line {
+            height: 2px;
+            width: 100%;
+            background: red;
+            position: absolute;
+            animation: scan 2s infinite linear;
+        }
+
+        @keyframes scan {
+            0% { top: 0; }
+            50% { top: 100%; }
+            100% { top: 0; }
+        }
+
+        .tab-bar {
+            display: flex;
+            background: white;
+            border-radius: 15px;
+            margin-top: 20px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .tab {
+            flex: 1;
+            text-align: center;
+            padding: 15px;
+            font-weight: 600;
+            color: #4a6fa5;
+            transition: background 0.3s;
+        }
+
+        .tab.active {
+            background: #4a6fa5;
+            color: white;
+        }
+
+        .instructions {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 15px;
+            border-radius: 15px;
+            margin-top: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .instructions h3 {
+            margin-bottom: 10px;
+            color: #2575fc;
+        }
+
+        .instructions ol {
+            padding-left: 20px;
+        }
+
+        .instructions li {
+            margin-bottom: 8px;
+        }
+
+        .collection-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .collection-actions button {
+            flex: 1;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            width: 85%;
+            max-width: 400px;
+            text-align: center;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .modal-buttons button {
+            flex: 1;
+        }
+
+        @media (min-width: 768px) {
+            .app-container {
+                max-width: 500px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header>
+            <h1><i class="fas fa-book"></i> BookWise</h1>
+            <p class="app-description">Manage your book collection with barcode scanning</p>
+        </header>
+
+        <div class="main-content">
+            <section class="form-section">
+                <h2 class="section-title"><i class="fas fa-plus-circle"></i> Add New Book</h2>
+                <div class="form-group">
+                    <label for="barcode"><i class="fas fa-barcode"></i> Barcode (ISBN)</label>
+                    <input type="text" id="barcode" placeholder="Scan or enter barcode">
+                </div>
+
+                <div class="barcode-section">
+                    <div id="barcode-scanner">
+                        <div class="scan-line"></div>
+                        <div class="scanning-overlay hidden" id="scanning-overlay">
+                            <i class="fas fa-camera fa-2x"></i>
+                            <p>Scanning... Point at a barcode</p>
+                        </div>
+                    </div>
+                    <button id="start-scanner"><i class="fas fa-camera"></i> Start Barcode Scanner</button>
+                    <button id="stop-scanner" class="hidden"><i class="fas fa-stop-circle"></i> Stop Scanner</button>
+                    <p id="barcode-result"></p>
+                </div>
+
+                <div class="form-group">
+                    <label for="book-name"><i class="fas fa-book"></i> Book Name</label>
+                    <input type="text" id="book-name" placeholder="Book title">
+                </div>
+
+                <div class="form-group">
+                    <label for="book-rack"><i class="fas fa-layer-group"></i> Book Rack</label>
+                    <select id="book-rack">
+                        <option value="">Select a rack</option>
+                        <option value="A1">A1</option>
+                        <option value="A2">A2</option>
+                        <option value="B1">B1</option>
+                        <option value="B2">B2</option>
+                        <option value="C1">C1</option>
+                        <option value="C2">C2</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="subject"><i class="fas fa-tag"></i> Subject</label>
+                    <select id="subject">
+                        <option value="">Select a subject</option>
+                        <option value="Fiction">Fiction</option>
+                        <option value="Non-Fiction">Non-Fiction</option>
+                        <option value="Science">Science</option>
+                        <option value="Mathematics">Mathematics</option>
+                        <option value="History">History</option>
+                        <option value="Technology">Technology</option>
+                        <option value="Art">Art</option>
+                        <option value="Literature">Literature</option>
+                    </select>
+                </div>
+
+                <div class="button-group">
+                    <button id="add-book"><i class="fas fa-plus"></i> Add Book to Collection</button>
+                    <button id="sync-google-sheets"><i class="fab fa-google-drive"></i> Sync with Google Sheets</button>
+                    <button id="signout-button" class="hidden"><i class="fas fa-sign-out-alt"></i> Sign Out</button>
+                </div>
+
+                <div id="status-message" class="status-message hidden"></div>
+            </section>
+
+            <section class="books-section">
+                <h2 class="section-title"><i class="fas fa-books"></i> Your Book Collection</h2>
+                <div class="books-grid" id="books-container">
+                    <!-- Books will be displayed here -->
+                </div>
+                
+                <div class="collection-actions">
+                    <button id="delete-all-books" class="button-danger"><i class="fas fa-trash"></i> Delete All Books</button>
+                </div>
+            </section>
+
+            <div class="instructions">
+                <h3><i class="fas fa-info-circle"></i> How to Connect to Google Sheets</h3>
+                <ol>
+                    <li>Click the "Sync with Google Sheets" button</li>
+                    <li>Authorize the app to access your Google account</li>
+                    <li>Select the Google Sheet you want to use</li>
+                    <li>Your books will be automatically synced</li>
+                </ol>
+                <h3><i class="fas fa-camera"></i> Barcode Scanning Tips</h3>
+                <ol>
+                    <li>Ensure your browser has camera permissions enabled</li>
+                    <li>Use HTTPS or localhost for scanning to work</li>
+                    <li>Hold the barcode steady in the camera frame</li>
+                    <li>Ensure good lighting for better scan accuracy</li>
+                </ol>
+            </div>
+        </div>
+
+        <div class="tab-bar">
+            <div class="tab active"><i class="fas fa-home"></i> Home</div>
+            <div class="tab"><i class="fas fa-book-open"></i> Library</div>
+            <div class="tab"><i class="fas fa-cog"></i> Settings</div>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div class="modal" id="delete-confirm-modal">
+        <div class="modal-content">
+            <h3><i class="fas fa-exclamation-triangle"></i> Confirm Deletion</h3>
+            <p>Are you sure you want to delete all books? This action cannot be undone.</p>
+            <div class="modal-buttons">
+                <button id="confirm-delete" class="button-danger"><i class="fas fa-trash"></i> Delete All</button>
+                <button id="cancel-delete"><i class="fas fa-times"></i> Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // DOM Elements
+            const barcodeInput = document.getElementById('barcode');
+            const bookNameInput = document.getElementById('book-name');
+            const bookRackSelect = document.getElementById('book-rack');
+            const subjectSelect = document.getElementById('subject');
+            const addBookButton = document.getElementById('add-book');
+            const syncButton = document.getElementById('sync-google-sheets');
+            const booksContainer = document.getElementById('books-container');
+            const statusMessage = document.getElementById('status-message');
+            const startScannerButton = document.getElementById('start-scanner');
+            const stopScannerButton = document.getElementById('stop-scanner');
+            const scanningOverlay = document.getElementById('scanning-overlay');
+            const barcodeResult = document.getElementById('barcode-result');
+            const deleteAllButton = document.getElementById('delete-all-books');
+            const deleteModal = document.getElementById('delete-confirm-modal');
+            const confirmDeleteButton = document.getElementById('confirm-delete');
+            const cancelDeleteButton = document.getElementById('cancel-delete');
+            const signoutButton = document.getElementById('signout-button');
+            
+            // Initialize books array
+            let books = JSON.parse(localStorage.getItem('books')) || [];
+            
+            // Render existing books
+            renderBooks();
+            
+            // Barcode scanner state
+            let scannerActive = false;
+            
+            // Google API variables
+            const CLIENT_ID = '634412720659-6d6a33d66c4pmkkkq9724cmcmq1la2cu.apps.googleusercontent.com';
+            const API_KEY = 'AIzaSyD9r4JMP89ISbVxWa84zH4ch4e9lKYGn84';
+            const DISCOVERY_DOC = 'https://sheets.googleapis.com/$discovery/rest?version=v4';
+            const SCOPES = 'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.file';
+
+            let tokenClient;
+            let gapiInited = false;
+            let gisInited = false;
+            let pickerInited = false;
+            let accessToken = null;
+            let selectedSheetId = null;
+
+            // Load Google APIs
+            function gapiLoaded() {
+              gapi.load('client:picker', initializeGapiClient);
+            }
+
+            async function initializeGapiClient() {
+              await gapi.client.init({
+                apiKey: API_KEY,
+                discoveryDocs: [DISCOVERY_DOC],
+              });
+              gapiInited = true;
+              pickerInited = true;
+              maybeEnableButtons();
+            }
+
+            // Load Google Identity Services
+            function gisLoaded() {
+              tokenClient = google.accounts.oauth2.initTokenClient({
+                client_id: CLIENT_ID,
+                scope: SCOPES,
+                callback: '', // Defined at request time
+              });
+              gisInited = true;
+              maybeEnableButtons();
+            }
+
+            // Enable sync button when APIs are ready
+            function maybeEnableButtons() {
+              if (gapiInited && gisInited && pickerInited) {
+                syncButton.disabled = false;
+              }
+            }
+
+            // Event Listeners
+            startScannerButton.addEventListener('click', startBarcodeScanner);
+            stopScannerButton.addEventListener('click', stopBarcodeScanner);
+            
+            barcodeInput.addEventListener('change', function() {
+                if (barcodeInput.value) {
+                    lookupBookByISBN(barcodeInput.value);
+                }
+            });
+            
+            addBookButton.addEventListener('click', addBook);
+            syncButton.addEventListener('click', syncWithGoogleSheets);
+            
+            // Delete functionality
+            deleteAllButton.addEventListener('click', function() {
+                if (books.length === 0) {
+                    showStatus('No books to delete', 'error');
+                    return;
+                }
+                deleteModal.style.display = 'flex';
+            });
+            
+            confirmDeleteButton.addEventListener('click', deleteAllBooks);
+            cancelDeleteButton.addEventListener('click', function() {
+                deleteModal.style.display = 'none';
+            });
+            
+            // Close modal when clicking outside
+            window.addEventListener('click', function(event) {
+                if (event.target === deleteModal) {
+                    deleteModal.style.display = 'none';
+                }
+            });
+
+            // Sign out functionality
+            signoutButton.addEventListener('click', () => {
+              const token = gapi.client.getToken();
+              if (token !== null) {
+                google.accounts.oauth2.revoke(token.access_token);
+                gapi.client.setToken('');
+                selectedSheetId = null;
+                signoutButton.classList.add('hidden');
+                showStatus('Signed out successfully.', 'success');
+              }
+            });
+            
+            // Barcode Scanner Functions
+            function startBarcodeScanner() {
+                // Check for secure context (HTTPS or localhost)
+                if (!window.isSecureContext) {
+                    showStatus('Barcode scanning requires a secure context (HTTPS or localhost). Please host the site appropriately.', 'error');
+                    return;
+                }
+
+                // Check for getUserMedia support
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    showStatus('Your browser doesn\'t support camera access.', 'error');
+                    return;
+                }
+
+                scannerActive = true;
+                startScannerButton.classList.add('hidden');
+                stopScannerButton.classList.remove('hidden');
+                scanningOverlay.classList.remove('hidden');
+                barcodeResult.textContent = '';
+                
+                Quagga.init({
+                    inputStream: {
+                        name: "Live",
+                        type: "LiveStream",
+                        target: document.querySelector('#barcode-scanner'),
+                        constraints: {
+                            width: 480,
+                            height: 200,
+                            facingMode: "environment"
+                        }
+                    },
+                    decoder: {
+                        readers: ["ean_reader", "ean_8_reader", "code_128_reader"]
+                    }
+                }, function(err) {
+                    if (err) {
+                        console.error('Quagga init error:', err);
+                        let errorMessage = 'Error initializing barcode scanner.';
+                        if (err.name === 'NotAllowedError') {
+                            errorMessage = 'Camera permission denied. Please allow camera access in your browser settings and try again.';
+                        } else if (err.name === 'NotFoundError') {
+                            errorMessage = 'No camera found. Please ensure a camera is available.';
+                        } else if (err.name === 'NotReadableError') {
+                            errorMessage = 'Camera is already in use by another application.';
+                        }
+                        showStatus(errorMessage, 'error');
+                        stopBarcodeScanner();
+                        return;
+                    }
+                    Quagga.start();
+                });
+                
+                Quagga.onDetected(function(result) {
+                    if (scannerActive) {
+                        const code = result.codeResult.code;
+                        barcodeInput.value = code;
+                        barcodeResult.textContent = `Scanned: ${code}`;
+                        lookupBookByISBN(code);
+                        stopBarcodeScanner();
+                    }
+                });
+            }
+            
+            function stopBarcodeScanner() {
+                scannerActive = false;
+                Quagga.stop();
+                startScannerButton.classList.remove('hidden');
+                stopScannerButton.classList.add('hidden');
+                scanningOverlay.classList.add('hidden');
+            }
+            
+            // Lookup book by ISBN using Open Library API
+            function lookupBookByISBN(isbn) {
+                // Clean ISBN (remove any non-digit characters except 'X')
+                isbn = isbn.replace(/[^\dX]/gi, '');
+                
+                // Validate ISBN (basic check for ISBN-10 or ISBN-13)
+                if (!/^\d{10}(\d{3})?$/.test(isbn) && !/^\d{9}X$/.test(isbn)) {
+                    showStatus('Invalid ISBN format', 'error');
+                    return;
+                }
+                
+                showStatus('Looking up book information...', 'success');
+                
+                fetch(`https://openlibrary.org/isbn/${isbn}.json`)
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error('Book not found');
+                        }
+                        return response.json();
+                    })
+                    .then(bookData => {
+                        if (bookData.title) {
+                            bookNameInput.value = bookData.title;
+                            // Attempt to set subject based on book data
+                            if (bookData.subjects && bookData.subjects.length > 0) {
+                                const subjects = bookData.subjects.map(s => s.toLowerCase());
+                                const subjectMap = {
+                                    'fiction': 'Fiction',
+                                    'non-fiction': 'Non-Fiction',
+                                    'nonfiction': 'Non-Fiction',
+                                    'science': 'Science',
+                                    'mathematics': 'Mathematics',
+                                    'history': 'History',
+                                    'technology': 'Technology',
+                                    'art': 'Art',
+                                    'literature': 'Literature'
+                                };
+                                for (let subject of subjects) {
+                                    for (let key in subjectMap) {
+                                        if (subject.includes(key)) {
+                                            subjectSelect.value = subjectMap[key];
+                                            break;
+                                        }
+                                    }
+                                    if (subjectSelect.value) break;
+                                }
+                            }
+                            showStatus(`Found book: ${bookData.title}`, 'success');
+                        } else {
+                            showStatus('Book found but no title available. Please enter manually.', 'error');
+                        }
+                    })
+                    .catch(error => {
+                        bookNameInput.value = '';
+                        subjectSelect.value = '';
+                        showStatus('Book not found in database. Please enter details manually.', 'error');
+                        console.error('Error fetching book data:', error);
+                    });
+            }
+            
+            // Add book to collection
+            function addBook() {
+                const barcode = barcodeInput.value.trim();
+                const name = bookNameInput.value.trim();
+                const rack = bookRackSelect.value;
+                const subject = subjectSelect.value;
+                
+                if (!barcode || !name || !rack || !subject) {
+                    showStatus('Please fill in all fields', 'error');
+                    return;
+                }
+                
+                const newBook = {
+                    barcode,
+                    name,
+                    rack,
+                    subject,
+                    id: Date.now() // Simple unique ID
+                };
+                
+                books.push(newBook);
+                saveBooks();
+                renderBooks();
+                clearForm();
+                
+                showStatus('Book added successfully!', 'success');
+            }
+            
+            // Delete all books
+            function deleteAllBooks() {
+                books = [];
+                saveBooks();
+                renderBooks();
+                deleteModal.style.display = 'none';
+                showStatus('All books have been deleted', 'success');
+            }
+            
+            // Delete individual book
+            function deleteBook(id) {
+                books = books.filter(book => book.id !== id);
+                saveBooks();
+                renderBooks();
+                showStatus('Book deleted successfully', 'success');
+            }
+            
+            // Sync with Google Sheets
+            async function syncWithGoogleSheets() {
+              if (books.length === 0) {
+                showStatus('No books to sync. Add some books first.', 'error');
+                return;
+              }
+
+              showStatus('Connecting to Google Sheets...', 'success');
+
+              try {
+                // Step 1: Request access token if not present
+                if (!gapi.client.getToken()) {
+                  await new Promise((resolve, reject) => {
+                    tokenClient.callback = (resp) => {
+                      if (resp.error) reject(resp);
+                      else resolve();
+                    };
+                    if (gapi.client.getToken() === null) {
+                      tokenClient.requestAccessToken({ prompt: 'consent' });
+                    } else {
+                      tokenClient.requestAccessToken({ prompt: '' });
+                    }
+                  });
+                  signoutButton.classList.remove('hidden'); // Show sign-out after auth
+                }
+
+                // Step 2: Show Picker if no sheet selected
+                if (!selectedSheetId) {
+                  await showPicker();
+                  if (!selectedSheetId) {
+                    showStatus('Sheet selection canceled.', 'error');
+                    return;
+                  }
+                }
+
+                // Step 3: Append books to the sheet
+                await appendBooksToSheet(selectedSheetId);
+                showStatus(`Successfully synced ${books.length} books to Google Sheets!`, 'success');
+              } catch (err) {
+                console.error('Sync error:', err);
+                showStatus('Error syncing with Google Sheets: ' + (err.message || 'Unknown error'), 'error');
+              }
+            }
+
+            // Function to show Google Picker
+            function showPicker() {
+              return new Promise((resolve) => {
+                const view = new google.picker.View(google.picker.ViewId.SPREADSHEETS);
+                const picker = new google.picker.PickerBuilder()
+                  .enableFeature(google.picker.Feature.NAV_HIDDEN)
+                  .setAppId('634412720659') // Replace with your Google Cloud Project number if different
+                  .setOAuthToken(gapi.client.getToken().access_token)
+                  .addView(view)
+                  .setDeveloperKey(API_KEY)
+                  .setCallback((data) => {
+                    if (data.action === google.picker.Action.PICKED) {
+                      selectedSheetId = data.docs[0].id;
+                      resolve();
+                    } else {
+                      resolve(); // Canceled
+                    }
+                  })
+                  .build();
+                picker.setVisible(true);
+              });
+            }
+
+            // Function to append books as rows
+            async function appendBooksToSheet(spreadsheetId) {
+              const values = books.map(book => [book.barcode, book.name, book.rack, book.subject]);
+              const body = {
+                values: values,
+              };
+              await gapi.client.sheets.values.append({
+                spreadsheetId: spreadsheetId,
+                range: 'Sheet1!A1', // Append to Sheet1, starting from A1
+                valueInputOption: 'RAW',
+                insertDataOption: 'INSERT_ROWS',
+              }, body);
+            }
+            
+            // Helper functions
+            function saveBooks() {
+                localStorage.setItem('books', JSON.stringify(books));
+            }
+            
+            function renderBooks() {
+                booksContainer.innerHTML = '';
+                
+                if (books.length === 0) {
+                    booksContainer.innerHTML = '<p>No books in your collection yet. Add some using the form above.</p>';
+                    return;
+                }
+                
+                books.forEach(book => {
+                    const bookElement = document.createElement('div');
+                    bookElement.className = 'book-card';
+                    bookElement.innerHTML = `
+                        <div class="delete-book" data-id="${book.id}">
+                            <i class="fas fa-times"></i>
+                        </div>
+                        <h3 class="book-title">${book.name}</h3>
+                        <div class="book-details">
+                            <p><strong>Barcode:</strong> ${book.barcode}</p>
+                            <p><strong>Rack:</strong> ${book.rack}</p>
+                            <p><strong>Subject:</strong> ${book.subject}</p>
+                        </div>
+                    `;
+                    booksContainer.appendChild(bookElement);
+                    
+                    // Add event listener to delete button
+                    const deleteBtn = bookElement.querySelector('.delete-book');
+                    deleteBtn.addEventListener('click', function() {
+                        const bookId = parseInt(this.getAttribute('data-id'));
+                        deleteBook(bookId);
+                    });
+                });
+            }
+            
+            function clearForm() {
+                barcodeInput.value = '';
+                bookNameInput.value = '';
+                bookRackSelect.value = '';
+                subjectSelect.value = '';
+            }
+            
+            function showStatus(message, type) {
+                statusMessage.textContent = message;
+                statusMessage.className = `status-message ${type}`;
+                statusMessage.classList.remove('hidden');
+                
+                // Hide status after 5 seconds
+                setTimeout(() => {
+                    statusMessage.classList.add('hidden');
+                }, 5000);
+            }
+            
+            // Add tab functionality
+            const tabs = document.querySelectorAll('.tab');
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    tabs.forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    
+                    if (tab.textContent.includes('Library')) {
+                        showStatus('Library tab selected', 'success');
+                    } else if (tab.textContent.includes('Settings')) {
+                        showStatus('Settings tab selected', 'success');
+                    } else {
+                        showStatus('Home tab selected', 'success');
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
